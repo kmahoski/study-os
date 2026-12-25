@@ -1,0 +1,689 @@
+[
+  {
+    "id": "ml",
+    "title": "Machine Learning",
+    "lessons": [
+      {
+        "id": "linear",
+        "title": "Linear Models",
+        "summary": "Read least squares as a geometric projection and see what survives when features become redundant.",
+        "sections": [
+          {
+            "heading": "A Space of Predictions",
+            "body": "Stack the measurements for one feature into a column. Every coefficient vector produces a weighted sum of columns, so the attainable predictions occupy a subspace of the sample space. Add a column of ones to fit an intercept.",
+            "formula": "\\hat y=X\\beta=\\sum_{j=1}^{p}\\beta_j x_j",
+            "detail": "You can fit a curve this way. Columns containing time and time squared generate a quadratic response while the prediction stays linear in the coefficients."
+          },
+          {
+            "heading": "The Residual Is Orthogonal",
+            "body": "Minimize half the squared distance from the predicted vector to the observed response. A small move along any column must have zero first-order effect at the optimum.",
+            "formula": "\\nabla_\\beta L=X^\\top(X\\beta-y)=0",
+            "detail": "With a single column (1, 2) and response (1, 3), the best coefficient is 7/5. The residual is (−0.4, 0.2). Its dot product with the column is zero, as the normal equations predict."
+          },
+          {
+            "heading": "When Coefficients Are Ambiguous",
+            "body": "Duplicate a feature. Shifting weight from one copy to the other leaves every fitted value unchanged. Least squares still selects a unique projection, although many coefficient vectors can produce it.",
+            "formula": "Xv=0\\quad\\Longrightarrow\\quad X(\\beta+v)=X\\beta",
+            "detail": "A minimum-norm solution splits the weight equally across two identical columns. Ridge regression with a positive penalty also selects a unique solution, typically shrinking the fitted values as well."
+          }
+        ],
+        "question": "A full-rank design gains a second copy of a nonzero column. What remains unique in ordinary least squares?",
+        "options": [
+          "The coefficient on each copy",
+          "The vector of fitted values",
+          "The inverse of the Gram matrix"
+        ],
+        "answer": 1,
+        "why": "The projection onto the column space is unique. Duplicating a column introduces a null direction, so the coefficients become nonunique and the Gram matrix becomes singular.",
+        "related": [
+          "gradient",
+          "pca",
+          "neural"
+        ]
+      },
+      {
+        "id": "neural",
+        "title": "Neural Networks",
+        "summary": "Build an absolute-value function from two hidden units and trace how its gradient reaches the weights.",
+        "sections": [
+          {
+            "heading": "What a Hidden Layer Adds",
+            "body": "An affine map combines inputs and adds a bias. Composing two affine maps simply gives another affine map. An activation between them lets the second layer combine different responses in different regions.",
+            "formula": "f(x)=W_2\\,\\sigma(W_1x+b_1)+b_2",
+            "detail": "With a rectified linear unit, or ReLU, each hidden unit passes positive inputs and sets negative inputs to zero. The sign of each preactivation determines which affine rule applies locally."
+          },
+          {
+            "heading": "Two Units Make a Fold",
+            "body": "Give the first hidden unit weight 1 and the second weight −1, with zero biases. Give both outputs weight 1. At x = −3, only the second unit contributes. At x = 3, only the first contributes.",
+            "formula": "\\max(0,x)+\\max(0,-x)=|x|",
+            "detail": "A single affine function cannot have slope −1 on the left and +1 on the right. This small network can, even though its output layer simply adds two numbers."
+          },
+          {
+            "heading": "Following the Error Backward",
+            "body": "Let a be the output weights and h the hidden activations. For a scalar prediction and half the squared error, each output weight receives the residual multiplied by its own hidden activation.",
+            "formula": "\\nabla_a L=(a^\\top h-y)h",
+            "detail": "At x = −3 with target 2, the prediction is 3 and the hidden vector is (0, 3). The gradient is (0, 3). A zero gradient on the first weight says only that this example left its unit inactive."
+          }
+        ],
+        "question": "What function class results if every activation in a stack of affine layers is the identity?",
+        "options": [
+          "Affine functions",
+          "All continuous functions",
+          "Polynomials of degree equal to the depth"
+        ],
+        "answer": 0,
+        "why": "Successive matrix products collapse into one matrix and all accumulated offsets combine into a single bias. Narrow layers can further restrict its rank.",
+        "related": [
+          "linear",
+          "gradient",
+          "gnn"
+        ]
+      },
+      {
+        "id": "gnn",
+        "title": "Graph Neural Networks",
+        "summary": "Follow a single message through a graph, derive the matrix update, and discover what a neighborhood average forgets.",
+        "sections": [
+          {
+            "heading": "Message Passing",
+            "body": "Imagine five stations on a ring. Each station records a scalar reading and can exchange information with its immediate neighbors. How much can station A learn about the rest of the network in a single exchange?",
+            "formula": "m_v^{(\\ell)}=\\frac{1}{|\\mathcal N(v)|}\\sum_{u\\in\\mathcal N(v)}h_u^{(\\ell)}",
+            "detail": "Here h is a node’s current representation and the message m is the mean of its neighbors’ representations. We exclude the receiving node itself and assume every node has a neighbor. The sum gives the same answer in any ordering of the neighbors."
+          },
+          {
+            "heading": "One Exchange at Station A",
+            "body": "The ring runs from A through B, C, D and E, then back to A. Only B and E send messages directly to A. Their readings are 6 and 5. Before doing any training, we can calculate the incoming signal exactly.",
+            "formula": "m_A=\\frac{h_B+h_E}{2}=\\frac{6+5}{2}=5.5",
+            "detail": "If A’s own reading were 2, it would still receive 5.5 under this rule. Adding a self-loop would change both the numerator and the divisor. The result would become 13/3. Check which convention a paper uses before reproducing its results."
+          },
+          {
+            "heading": "From One Node to a Matrix",
+            "body": "Let H have one row per node and let A be the adjacency matrix. Row A of the adjacency matrix is (0, 1, 0, 0, 1). Multiplying by H adds the rows for B and E. Left multiplication by the inverse degree matrix divides each sum by its own count.",
+            "formula": "M=D^{-1}AH,\\qquad D_{ii}=\\sum_j A_{ij}",
+            "detail": "Each row of the averaging operator sums to one. On an irregular graph the columns need not sum to one, so the unweighted global mean can change. On the five-station ring each degree is two, and the global mean stays fixed."
+          },
+          {
+            "heading": "Learning an Update",
+            "body": "To turn this average into a trainable layer, let the node transform its own state and its incoming message separately. The two weight matrices are shared across the graph. Training adjusts how much each feature contributes.",
+            "formula": "H^{(\\ell+1)}=\\sigma\\!\\left(H^{(\\ell)}W_s+M^{(\\ell)}W_n\\right)",
+            "detail": "Layer updates are simultaneous. After one layer C can influence B, and after a second layer that information can reach A. Two layers cover the entire ring, although the transformations can suppress some signals."
+          },
+          {
+            "heading": "What the Average Forgets",
+            "body": "Compare neighborhoods with readings (6, 5) and (9, 2). Their averages coincide. If the receiving nodes also have identical features, the update above gives them identical new representations for every choice of weights.",
+            "formula": "\\tfrac{6^2+5^2}{2}=30.5\\ne42.5=\\tfrac{9^2+2^2}{2}",
+            "detail": "Adding the squared reading as a second input feature lets the same mean aggregator separate these two neighborhoods. A useful research question is which distinctions your task needs to preserve before it pools information."
+          }
+        ],
+        "question": "A receives 6 and 5 from two neighbors. A third neighbor with reading 10 joins. With no self-loop, what message does A receive?",
+        "options": [
+          "5.5",
+          "7.75",
+          "7"
+        ],
+        "answer": 2,
+        "why": "The three readings sum to 21, and the new degree is 3. Averaging the old mean with 10 would give the new neighbor half of the total weight.",
+        "related": [
+          "graphs",
+          "bfs",
+          "gat",
+          "smooth"
+        ]
+      },
+      {
+        "id": "gat",
+        "title": "Graph Attention",
+        "summary": "Replace uniform neighbor weights with learned preferences and examine what a high attention weight means.",
+        "sections": [
+          {
+            "heading": "A Local Competition",
+            "body": "For each directed message from j into i, a scoring function reads the transformed node features. Normalize the resulting scores over the incoming neighbors of i. Each receiving node has its own denominator.",
+            "formula": "\\alpha_{ij}=\\frac{\\exp(e_{ij})}{\\sum_{k\\in\\mathcal N(i)}\\exp(e_{ik})}",
+            "detail": "Adding the same constant to all scores in this neighborhood leaves every weight unchanged. Subtracting the largest score before exponentiation exploits this property to avoid overflow."
+          },
+          {
+            "heading": "A Weighted Message",
+            "body": "Take two incoming values, 6 and 5. Give the first score log 3 and the second score zero. Exponentiation produces 3 and 1, so the normalized weights are three quarters and one quarter.",
+            "formula": "m_i=\\tfrac34\\cdot6+\\tfrac14\\cdot5=5.75",
+            "detail": "Equal scores would recover the mean of 5.5. Both results fall between 5 and 6 because the normalized weights are nonnegative and add to one."
+          },
+          {
+            "heading": "Interpreting the Weights",
+            "body": "A large weight can accompany a small effect. Differentiate the scalar message with respect to one score, keeping all incoming values fixed.",
+            "formula": "\\frac{\\partial m_i}{\\partial e_{ij}}=\\alpha_{ij}(v_j-m_i)",
+            "detail": "If all values agree, every score derivative vanishes, even for the most highly weighted neighbor. A score perturbation and deleting an edge are also different experiments."
+          }
+        ],
+        "question": "All incoming values equal 4. What happens to the weighted message if you double one score before softmax?",
+        "options": [
+          "It increases to 8",
+          "It stays at 4",
+          "It falls below 4"
+        ],
+        "answer": 1,
+        "why": "The coefficients may change, but any convex combination of copies of 4 equals 4.",
+        "related": [
+          "gnn",
+          "attention",
+          "gradient"
+        ]
+      },
+      {
+        "id": "smooth",
+        "title": "Oversmoothing",
+        "summary": "Use eigenvalues to predict when repeated neighborhood mixing erases the differences between nodes.",
+        "sections": [
+          {
+            "heading": "Mixing Without Training",
+            "body": "Strip a graph layer down to averaging. Consider a finite connected undirected graph with positive degrees. At each step retain half of the current value and average the other half over neighbors.",
+            "formula": "P=\\tfrac12(I+D^{-1}A),\\qquad H_t=P^tH_0",
+            "detail": "This lazy walk avoids a pure alternation on bipartite graphs. A constant signal is a fixed point because the rows of P sum to one."
+          },
+          {
+            "heading": "A Disappearing Contrast",
+            "body": "Take two nodes joined by one edge with readings 2 and 8. Both become 5 after a single lazy step. The constant mode survives, while the contrast mode has eigenvalue zero.",
+            "formula": "P\\begin{bmatrix}1\\\\-1\\end{bmatrix}=\\begin{bmatrix}0\\\\0\\end{bmatrix}",
+            "detail": "Without the retained half, the two nodes would swap readings forever. That operator has a contrast eigenvalue of −1. Repeated aggregation alone does not guarantee convergence."
+          },
+          {
+            "heading": "The Limiting Representation",
+            "body": "For this lazy walk, every nonconstant eigenmode decays. The surviving value is the initial degree-weighted mean. Indeed, multiplying P on the left by the degree vector transposed gives the same vector back.",
+            "formula": "\\lim_{t\\to\\infty} P^t H_0=\\mathbf1\\,\\frac{d^\\top H_0}{\\sum_i d_i}",
+            "detail": "This calculation isolates one mechanism behind oversmoothing. Trained layers with nonlinearities, skip connections or changing attention weights need separate analysis."
+          }
+        ],
+        "question": "On a three-node path, only the middle node starts at 10. What value does each node approach under lazy averaging?",
+        "options": [
+          "5",
+          "10/3",
+          "10"
+        ],
+        "answer": 0,
+        "why": "The degrees are 1, 2 and 1, so the middle node carries half of the total stationary weight.",
+        "related": [
+          "eigen",
+          "gnn",
+          "graphs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "math",
+    "title": "Mathematics",
+    "lessons": [
+      {
+        "id": "eigen",
+        "title": "Eigenvalues & Eigenvectors",
+        "summary": "Find the directions that survive a transformation and use them to predict its long-run behavior.",
+        "sections": [
+          {
+            "heading": "An Invariant Line",
+            "body": "Apply a square matrix A to a nonzero vector v. If the image is a scalar multiple of v, the entire line through v maps into itself. The scalar records stretching, contraction or reversal.",
+            "formula": "Av=\\lambda v,\\qquad v\\ne0",
+            "detail": "Zero is a valid eigenvalue. A matrix with a nontrivial null space sends every vector in that space to zero. By contrast, the zero vector itself cannot certify any particular eigenvalue."
+          },
+          {
+            "heading": "Two Natural Directions",
+            "body": "Consider a symmetric matrix with 2 on each diagonal entry and 1 on each off-diagonal entry. Equal coordinates reinforce one another and opposite coordinates partly cancel.",
+            "formula": "A=\\begin{bmatrix}2&1\\\\1&2\\end{bmatrix},\\quad\\lambda_+=3,\\quad\\lambda_-=1",
+            "detail": "Multiplying (1, 1) gives (3, 3), while (1, −1) stays unchanged. The two eigenvectors are perpendicular, so their normalized versions give orthogonal coordinates for the transformation."
+          },
+          {
+            "heading": "Iterating the Map",
+            "body": "Write (1, 0) as half the sum of the two eigenvectors. Each repeated multiplication scales their coefficients independently. After two steps the result is (5, 4).",
+            "formula": "A^t\\begin{bmatrix}1\\\\0\\end{bmatrix}=\\frac12\\begin{bmatrix}3^t+1\\\\3^t-1\\end{bmatrix}",
+            "detail": "The normalized direction approaches the line of equal coordinates. Starting with (1, −1) would fail to reveal that dominant mode because the initial projection onto it is zero."
+          }
+        ],
+        "question": "For the matrix in the example, which vector remains exactly unchanged after ten applications?",
+        "options": [
+          "(2, 2)",
+          "(1, 0)",
+          "(2, −2)"
+        ],
+        "answer": 2,
+        "why": "The vector (2, −2) belongs to the eigenspace with eigenvalue 1. Its scale factor is 1 at every step.",
+        "related": [
+          "pca",
+          "smooth",
+          "gradient"
+        ]
+      },
+      {
+        "id": "bayes",
+        "title": "Bayes’ Theorem",
+        "summary": "Update a claim when new evidence arrives and see why even a strong signal may leave room for doubt.",
+        "sections": [
+          {
+            "heading": "Two Factorizations",
+            "body": "The joint probability of a hypothesis H and evidence E can be factored in either order. Equating the products and dividing by the positive probability of the evidence gives Bayes’ theorem.",
+            "formula": "P(H\\mid E)=\\frac{P(E\\mid H)P(H)}{P(E)}",
+            "detail": "The likelihood asks how often the hypothesis would generate this evidence. The posterior also accounts for the prior and for other ways the evidence could have arisen."
+          },
+          {
+            "heading": "A Flagged Observation",
+            "body": "Suppose 10% of items are anomalous. A detector flags 80% of anomalies and 20% of ordinary items. Among 1,000 items with these proportions, expect 80 flagged anomalies and 180 false alarms.",
+            "formula": "P(H\\mid E)=\\frac{80}{80+180}=\\frac4{13}\\approx0.308",
+            "detail": "The evidence more than triples the prior probability, yet the posterior remains below one half. The ordinary items outnumber the anomalies nine to one before the observation."
+          },
+          {
+            "heading": "Updating in Odds",
+            "body": "Divide the posterior probability by its complement. The shared normalizing constant cancels. Start with prior odds of 1 in favor to 9 against. A likelihood ratio of four raises the odds to 4 in favor to 9 against.",
+            "formula": "\\frac{P(H\\mid E)}{P(\\neg H\\mid E)}=\\frac{P(H)}{P(\\neg H)}\\frac{P(E\\mid H)}{P(E\\mid\\neg H)}",
+            "detail": "A second positive signal with the same rates multiplies the odds by four again if the readings are independent conditional on each class. Counting a duplicate of the first observation twice would exaggerate the evidence."
+          }
+        ],
+        "question": "Two detectors with the stated rates flag an item independently conditional on its class. What is the posterior anomaly probability?",
+        "options": [
+          "8/13",
+          "16/25",
+          "4/9"
+        ],
+        "answer": 1,
+        "why": "Prior odds of 1 to 9 become 16 to 9. Convert odds to probability by dividing 16 by 16 + 9.",
+        "related": [
+          "sampling",
+          "decoding"
+        ]
+      },
+      {
+        "id": "gradient",
+        "title": "Gradient Descent",
+        "summary": "Derive an exact stability bound on a quadratic and explain why high curvature limits the learning rate.",
+        "sections": [
+          {
+            "heading": "Choosing a Direction",
+            "body": "For a differentiable loss, a small displacement changes the objective to first order by its dot product with the gradient. At a fixed Euclidean step length, the most negative change comes from moving directly against a nonzero gradient.",
+            "formula": "x_{t+1}=x_t-\\eta\\nabla f(x_t)",
+            "detail": "This argument is local. It identifies a direction but says little about how far you can safely travel along it."
+          },
+          {
+            "heading": "An Exact Recurrence",
+            "body": "For a one-dimensional bowl with positive curvature a, the derivative is ax. Each step multiplies the current position by the same factor. Convergence from every starting point requires its absolute value to be below one.",
+            "formula": "f(x)=\\tfrac a2 x^2,\\quad x_{t+1}=(1-\\eta a)x_t,\\quad 0<\\eta<2/a",
+            "detail": "At a = 4 and learning rate 0.3, starting at 10 gives −2, then 0.4. The sign changes at every step while the distance to the minimum shrinks."
+          },
+          {
+            "heading": "Curvature in Many Directions",
+            "body": "For a quadratic with symmetric positive-definite Hessian H, expand the error in an orthonormal eigenbasis. The coefficient in each direction follows its own scalar recurrence.",
+            "formula": "c_{i,t+1}=(1-\\eta\\lambda_i)c_{i,t}",
+            "detail": "The largest eigenvalue constrains the shared step size. With eigenvalues 1 and 100, a step of 0.01 eliminates the steep component but retains 99% of the shallow one."
+          }
+        ],
+        "question": "For curvature 4, what happens at a learning rate of 0.5 when the starting point is nonzero?",
+        "options": [
+          "The position alternates with constant magnitude",
+          "The position reaches zero in one step",
+          "The magnitude doubles each step"
+        ],
+        "answer": 0,
+        "why": "The multiplier is 1 − 0.5 × 4 = −1. The loss stays constant even as the position switches sides.",
+        "related": [
+          "eigen",
+          "linear",
+          "neural"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cs",
+    "title": "Computer Science",
+    "lessons": [
+      {
+        "id": "graphs",
+        "title": "Graph Representations",
+        "summary": "Compare the cost of storing edges, checking adjacency and collecting messages on sparse graphs.",
+        "sections": [
+          {
+            "heading": "Encoding Connections",
+            "body": "An undirected simple graph contains a set of vertices and a set of unordered pairs of distinct vertices. Label the vertices and place a one at each adjacent pair in a matrix. Symmetry records that either endpoint can reach the other.",
+            "formula": "A_{ij}=\\mathbf1[\\{i,j\\}\\in E],\\quad d_i=\\sum_j A_{ij}",
+            "detail": "A five-node ring has ten ones across twenty-five matrix entries. Every edge contributes twice. The row for station A in the order A, B, C, D, E is (0, 1, 0, 0, 1)."
+          },
+          {
+            "heading": "Choosing a Representation",
+            "body": "A dense matrix answers an edge lookup in constant time but scans a full row to enumerate neighbors. An adjacency list stores only the incident neighbors, making a complete pass through a sparse graph economical.",
+            "formula": "\\sum_{v\\in V}d_v=2|E|",
+            "detail": "A ring with a million vertices needs a trillion dense entries or two million neighbor identifiers plus the list offsets. An unsorted list can still require a full neighborhood scan to test one specific edge."
+          },
+          {
+            "heading": "Relabeling the Vertices",
+            "body": "A permutation matrix P changes the order of node features. Apply that same permutation to rows and columns of the adjacency matrix. Aggregating after relabeling gives exactly the relabeled original output.",
+            "formula": "(PAP^\\top)(PH)=PAH",
+            "detail": "This is permutation equivariance. A graph-level sum over the resulting rows instead stays unchanged, a property called invariance."
+          }
+        ],
+        "question": "How many neighbor identifiers are stored in ordinary symmetric adjacency lists for an undirected ring of 12 nodes?",
+        "options": [
+          "12",
+          "24",
+          "144"
+        ],
+        "answer": 1,
+        "why": "Each of the 12 vertices has two neighbors, so its list contains two entries. Each of the 12 edges appears in two lists.",
+        "related": [
+          "gnn",
+          "bfs",
+          "dijkstra"
+        ]
+      },
+      {
+        "id": "bfs",
+        "title": "Breadth-First Search",
+        "summary": "Explore a graph in concentric layers and prove why first discovery gives the fewest hops.",
+        "sections": [
+          {
+            "heading": "The Queue Invariant",
+            "body": "Give the source distance zero and put it in a first-in, first-out queue. Remove the front vertex and enqueue each undiscovered neighbor with distance one greater. Mark each neighbor as soon as you enqueue it.",
+            "formula": "d(v)\\gets d(u)+1",
+            "detail": "While processing a layer at distance k, the queue contains the rest of that layer followed by vertices at distance k + 1. Any shorter path to a newly discovered vertex would already have reached it through an earlier layer."
+          },
+          {
+            "heading": "A Ring of Five Stations",
+            "body": "Start at A on the ring A, B, C, D, E, A. Visiting A discovers B and E. Visiting those two discovers C and D. The edge between C and D adds no new vertex.",
+            "formula": "L_0=\\{A\\},\\quad L_1=\\{B,E\\},\\quad L_2=\\{C,D\\}",
+            "detail": "Exactly two hops away are two vertices. Within two hops are all five, counting A itself. This distinction matters when describing the receptive field of a graph neural network."
+          },
+          {
+            "heading": "Costs and Guarantees",
+            "body": "Marking at discovery keeps each vertex in the queue at most once. With adjacency lists each reachable list is scanned once, yielding a linear worst-case running time.",
+            "formula": "T=O(|V|+|E|)",
+            "detail": "A first-discovery parent records one shortest path. If multiple shortest paths exist, changing neighbor order may change the chosen parent while preserving every distance."
+          }
+        ],
+        "question": "A shortcut connects A directly to C on the five-station ring. Which vertex is still exactly two hops from A?",
+        "options": [
+          "C",
+          "E",
+          "D"
+        ],
+        "answer": 2,
+        "why": "The first layer now contains B, C and E. D remains outside it but is adjacent to both C and E.",
+        "related": [
+          "graphs",
+          "dijkstra",
+          "gnn"
+        ]
+      },
+      {
+        "id": "dijkstra",
+        "title": "Dijkstra’s Algorithm",
+        "summary": "See why weighted shortest paths require a priority queue and when a tentative distance becomes final.",
+        "sections": [
+          {
+            "heading": "Improving a Route",
+            "body": "Set the source distance to zero and all other distances to infinity. A route to u followed by an edge to v gives a candidate cost for v. If it improves the current estimate, update the estimate and remember u as its predecessor.",
+            "formula": "d(v)\\gets\\min\\{d(v),d(u)+w(u,v)\\}",
+            "detail": "This update is called relaxation. The tentative cost represents the cheapest route found so far and can fall several times before it becomes final."
+          },
+          {
+            "heading": "Settling the Minimum",
+            "body": "Choose the unsettled vertex with the smallest tentative cost. If all edges are nonnegative, no route through another unsettled vertex can beat that minimum. Its first crossing out of the settled set already costs at least as much.",
+            "formula": "u\\in\\arg\\min_{v\\notin S}d(v)",
+            "detail": "This is why the algorithm may finish when the target is removed as the minimum. Stopping when the target first enters the queue can return a more expensive route."
+          },
+          {
+            "heading": "One Edge or Two",
+            "body": "A direct edge from A to C costs 9. The edges from A to B and B to C cost 2 and 3. After processing A, C has estimate 9. Processing B next improves C to 5.",
+            "formula": "d(C)=\\min\\{9,2+3\\}=5",
+            "detail": "Breadth-first search prefers the one-edge route when counting hops. Dijkstra’s algorithm finds the two-edge route of lower total cost. A negative edge could invalidate its settlement argument."
+          }
+        ],
+        "question": "A to C costs 4, A to B costs 7, and B to C costs −6. If C is the target, why can early settlement fail?",
+        "options": [
+          "The later route costs 1",
+          "The graph has too few edges",
+          "The direct edge is negative"
+        ],
+        "answer": 0,
+        "why": "The path through B costs 7 − 6 = 1, which undercuts the direct cost of 4 after C would already have been settled.",
+        "related": [
+          "bfs",
+          "graphs"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "data",
+    "title": "Data Science",
+    "lessons": [
+      {
+        "id": "covariance",
+        "title": "Covariance & Correlation",
+        "summary": "Measure how two variables move together, then construct a dependence that correlation completely misses.",
+        "sections": [
+          {
+            "heading": "Paired Deviations",
+            "body": "Subtract the mean of each variable before multiplying paired observations. Deviations in the same direction give positive products. Opposing deviations give negative ones.",
+            "formula": "s_{xy}=\\frac{1}{n-1}\\sum_{i=1}^n(x_i-\\bar x)(y_i-\\bar y)",
+            "detail": "For independent, identically distributed pairs with finite second moments, dividing by n − 1 compensates for estimating the means from the same observations."
+          },
+          {
+            "heading": "Removing Units",
+            "body": "Take x = (1, 2, 3) and y = (4, 6, 8). The centered vectors are (−1, 0, 1) and (−2, 0, 2). Their sample covariance is 2 and the sample standard deviations are 1 and 2.",
+            "formula": "r=\\frac{s_{xy}}{s_xs_y}=\\frac{2}{1\\cdot2}=1",
+            "detail": "Rescaling either series by a positive constant changes its covariance but leaves the correlation unchanged. Correlation is undefined if either variable has zero variance."
+          },
+          {
+            "heading": "Dependence Without Correlation",
+            "body": "Let X be equally likely to take −1, 0 or 1. Define Y as its square. Knowing X determines Y exactly. Still, the positive and negative contributions to their covariance cancel.",
+            "formula": "\\operatorname{Cov}(X,X^2)=E[X^3]-E[X]E[X^2]=0",
+            "detail": "For instance, observing X = 0 raises the conditional probability that Y = 0 from one third to one. A scatterplot can expose this dependence even when a linear summary misses it."
+          }
+        ],
+        "question": "If every value of y is multiplied by −3, what happens to a correlation of 0.6?",
+        "options": [
+          "It stays at 0.6",
+          "It becomes −1.8",
+          "It becomes −0.6"
+        ],
+        "answer": 2,
+        "why": "The covariance picks up the factor −3 and the standard deviation picks up the factor 3. Their ratio changes sign.",
+        "related": [
+          "pca",
+          "sampling",
+          "linear"
+        ]
+      },
+      {
+        "id": "pca",
+        "title": "Principal Component Analysis",
+        "summary": "Recover a low-dimensional direction by maximizing projected variance and relate it to reconstruction error.",
+        "sections": [
+          {
+            "heading": "Projecting a Cloud",
+            "body": "Center each feature of the data matrix X. A unit vector w projects each row onto a line. The sample variance of those one-dimensional scores is a quadratic form in the covariance matrix S.",
+            "formula": "\\operatorname{Var}_{\\!s}(Xw)=w^\\top S w,\\qquad S=\\frac{X^\\top X}{n-1}",
+            "detail": "The unit-length constraint matters. Without it, scaling any direction with positive variance would inflate the objective without revealing additional structure."
+          },
+          {
+            "heading": "A Constrained Maximum",
+            "body": "Set the gradient of the variance minus a multiplier times the squared-norm constraint to zero. The result is an eigenvalue equation. Expanding w in an orthonormal eigenbasis shows the objective is a weighted average of eigenvalues.",
+            "formula": "Sw=\\lambda w,\\qquad w^\\top S w=\\sum_j c_j^2\\lambda_j",
+            "detail": "With diagonal entries 2 and off-diagonal entries 1, the covariance matrix has eigenvalues 3 and 1. The leading direction (1, 1) divided by √2 explains three quarters of the total variance."
+          },
+          {
+            "heading": "The Reconstruction View",
+            "body": "Project each point onto w and map the score back along the same direction. Orthogonality splits the total squared length into retained and discarded components.",
+            "formula": "\\|X-Xww^\\top\\|_F^2=\\|X\\|_F^2-\\|Xw\\|_2^2",
+            "detail": "Minimizing this squared reconstruction error gives the same line. If two leading eigenvalues tie, the best direction can be nonunique, even after treating opposite signs as the same line."
+          }
+        ],
+        "question": "A covariance matrix has eigenvalues 6, 3 and 1. How much variance remains outside its first two principal components?",
+        "options": [
+          "10%",
+          "30%",
+          "90%"
+        ],
+        "answer": 0,
+        "why": "The discarded component has variance 1 and total variance is 10. The retained pair therefore accounts for 90%.",
+        "related": [
+          "eigen",
+          "covariance",
+          "linear"
+        ]
+      },
+      {
+        "id": "sampling",
+        "title": "Irregular Sampling",
+        "summary": "Compare two observation schedules and discover how interpolation changes a time average.",
+        "sections": [
+          {
+            "heading": "Which Average?",
+            "body": "Three measurements are 2, 8 and 4. The arithmetic mean assigns equal mass to each observation. A time average instead assigns equal mass to each instant across a chosen interval.",
+            "formula": "\\bar x=\\frac{14}{3},\\qquad \\bar x_T=\\frac1T\\int_0^T x(t)\\,dt",
+            "detail": "The observations alone leave the signal between readings unspecified. A time average needs an interpolation assumption or a model for that missing trajectory."
+          },
+          {
+            "heading": "Hold Each Value",
+            "body": "Assume each reading holds until the next one. At times 0, 1 and 4, the first value persists for one unit and the second for three. At times 0, 3 and 4 those durations swap.",
+            "formula": "\\frac{2\\cdot1+8\\cdot3}{4}=6.5,\\qquad \\frac{2\\cdot3+8\\cdot1}{4}=3.5",
+            "detail": "The final reading receives zero duration because the interval ends at its timestamp. Extending the observation window would require specifying how long it persists."
+          },
+          {
+            "heading": "Connect the Dots",
+            "body": "Linear interpolation uses the average of adjacent endpoint values over each interval. With the first schedule, these segment averages are 5 and 6, so the new estimate is 5.75.",
+            "formula": "\\bar x_T=\\frac1T\\sum_i(t_{i+1}-t_i)\\frac{x_i+x_{i+1}}2",
+            "detail": "The same data support different estimates because the assumed paths differ. Dense sampling during unusual events can also make the raw observation mean a misleading measure of time spent in a state."
+          }
+        ],
+        "question": "With times 0, 3 and 4 and values 2, 8 and 4, what is the average under linear interpolation?",
+        "options": [
+          "3.5",
+          "5.25",
+          "5.75"
+        ],
+        "answer": 1,
+        "why": "The first segment has average 5 over three units. The second averages 6 over one. Together they give (15 + 6) / 4 = 5.25.",
+        "related": [
+          "covariance",
+          "bayes",
+          "gnn"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai",
+    "title": "Artificial Intelligence",
+    "lessons": [
+      {
+        "id": "attention",
+        "title": "Scaled Dot-Product Attention",
+        "summary": "Separate the roles of queries, keys and values, then calculate exactly how scaling changes a weighted readout.",
+        "sections": [
+          {
+            "heading": "Content-Based Retrieval",
+            "body": "A query describes what a position seeks. Each key describes how another position can be matched. Normalize the query–key scores across the available positions and use the resulting weights to combine their value vectors.",
+            "formula": "\\operatorname{Attn}(Q,K,V)=\\operatorname{softmax}\\!\\left(\\frac{QK^\\top}{\\sqrt{d_k}}\\right)V",
+            "detail": "The softmax operates independently on each row. Values can have a different feature dimension from keys, because their role is to carry the information being retrieved."
+          },
+          {
+            "heading": "Why Divide by a Square Root?",
+            "body": "Assume independent, zero-mean, unit-variance coordinates in both the query and the key, with the two vectors independent. Each coordinate product has variance one. Adding the products gives variance equal to the key dimension.",
+            "formula": "\\operatorname{Var}(q^\\top k)=d_k,\\qquad \\operatorname{Var}(q^\\top k/\\sqrt{d_k})=1",
+            "detail": "Scaling controls how quickly the softmax becomes concentrated under these assumptions. Learned coordinates need not satisfy them exactly, so the calculation is a motivation rather than a guarantee."
+          },
+          {
+            "heading": "A Two-Key Readout",
+            "body": "Suppose the unscaled scores are 2 and 0 with key dimension 4. Dividing by two gives scores 1 and 0. The first key receives about 73% of the weight.",
+            "formula": "\\frac{e^1\\cdot4+e^0\\cdot0}{e^1+e^0}\\approx2.924",
+            "detail": "The result above uses scalar values 4 and 0. Without scaling, the first key would receive about 88% of the weight and the output would rise to about 3.52."
+          }
+        ],
+        "question": "Three allowed keys produce identical scores and carry values 2, 4 and 9. What is the output?",
+        "options": [
+          "9",
+          "4",
+          "5"
+        ],
+        "answer": 2,
+        "why": "The softmax assigns one third to each key. The resulting message is (2 + 4 + 9) / 3 = 5.",
+        "related": [
+          "gat",
+          "transformers",
+          "covariance"
+        ]
+      },
+      {
+        "id": "transformers",
+        "title": "Transformers",
+        "summary": "Trace information through a causal decoder block and locate the exact operation that prevents future leakage.",
+        "sections": [
+          {
+            "heading": "Tokens and Positions",
+            "body": "A decoder maps token identifiers into vectors. One way to encode position is to add a learned vector for each index before the first block. This lets two occurrences of the same word begin with different representations.",
+            "formula": "x_i=E[t_i]+p_i",
+            "detail": "Without position information or a mask, permuting the rows of a self-attention input simply permutes its output. A causal mask already imposes a directional structure, and explicit position features provide additional order information."
+          },
+          {
+            "heading": "Masking the Future",
+            "body": "Position i predicts the next token using tokens up to and including i. Add a mask to the score matrix before normalizing. Scores for later positions are set to negative infinity, which gives them zero probability.",
+            "formula": "M_{ij}=\\begin{cases}0&j\\le i\\\\-\\infty&j>i\\end{cases}",
+            "detail": "For four input tokens the rows admit 1, 2, 3 and 4 keys, respectively. That gives ten permitted query–key pairs. The model can process all four positions together during training without seeing their future targets."
+          },
+          {
+            "heading": "Mixing Positions and Features",
+            "body": "In a pre-normalized block, multi-head attention reads across allowed positions. A feed-forward network then transforms each row separately using shared parameters. Each sublayer adds its output to the stream it received.",
+            "formula": "U=X+\\mathrm{Attn}(\\mathrm{LN}(X)),\\quad Y=U+\\mathrm{FFN}(\\mathrm{LN}(U))",
+            "detail": "The residual path lets a representation pass through unchanged when the sublayer output is zero. Since row-wise normalization and the feed-forward map never read future rows, stacking these blocks preserves causality."
+          }
+        ],
+        "question": "At position 3 of a six-token sequence, how many keys can a standard causal self-attention head use, counting positions from 1?",
+        "options": [
+          "3",
+          "2",
+          "6"
+        ],
+        "answer": 0,
+        "why": "The third row permits keys 1, 2 and 3. It excludes 4, 5 and 6 because those positions contain future tokens.",
+        "related": [
+          "attention",
+          "decoding",
+          "neural"
+        ]
+      },
+      {
+        "id": "decoding",
+        "title": "Autoregressive Decoding",
+        "summary": "Construct a sequence distribution from conditional predictions and find a case where the most likely first token loses.",
+        "sections": [
+          {
+            "heading": "One Conditional at a Time",
+            "body": "An autoregressive model assigns a probability distribution to the next token given the prefix. Multiplying the selected conditional probabilities gives the probability of that prefix. For a complete variable-length sequence, include the end token.",
+            "formula": "P(x_1,\\ldots,x_T)=\\prod_{t=1}^T P(x_t\\mid x_{<t})",
+            "detail": "Adding log probabilities computes the same ranking while avoiding underflow from multiplying many small values. Different sequence lengths can complicate comparisons because every added factor is at most one."
+          },
+          {
+            "heading": "When Greedy Choice Fails",
+            "body": "In a two-step model the first token is A with probability 0.6 or B with probability 0.4. The best continuation after A has probability 0.5, while the best after B has probability 0.95.",
+            "formula": "0.6\\cdot0.5=0.30<0.4\\cdot0.95=0.38",
+            "detail": "Greedy decoding commits to A and misses the best two-token sequence. Retaining both prefixes until the second step avoids this failure here, although a fixed beam can still discard a later winner in a larger search."
+          },
+          {
+            "heading": "Temperature and Sampling",
+            "body": "Divide logits by a positive temperature before applying softmax. A lower temperature magnifies differences in relative probability. A higher one flattens the distribution across allowed tokens.",
+            "formula": "\\frac{p_i}{p_j}=\\exp\\!\\left(\\frac{z_i-z_j}{T}\\right)",
+            "detail": "At temperature 1, a logit gap of log 3 yields odds of 3 to 1. At temperature 0.5, those odds become 9 to 1. Positive temperature scaling preserves the ordering, so deterministic greedy selection is unchanged."
+          }
+        ],
+        "question": "Two tokens have odds of 4 to 1 at temperature 1. What are their odds at temperature 2?",
+        "options": [
+          "8 to 1",
+          "2 to 1",
+          "16 to 1"
+        ],
+        "answer": 1,
+        "why": "Doubling the temperature halves the log odds. Exponentiating gives the square root of 4, or 2.",
+        "related": [
+          "transformers",
+          "bayes",
+          "attention"
+        ]
+      }
+    ]
+  }
+]

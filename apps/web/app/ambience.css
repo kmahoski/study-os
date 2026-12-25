@@ -1,0 +1,194 @@
+dialog.study-sound,
+dialog.study-clock {
+  width: min(424px, 94vw);
+}
+.sound-options {
+  display: grid;
+  gap: 9px;
+}
+.sound-options button {
+  padding: 13px 14px;
+  gap: 13px;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 0.97rem;
+  border: 1px solid var(--bar);
+  border-radius: 12px;
+}
+.sound-options button:hover,
+.clock-presets button:not(:disabled):hover {
+  background: var(--lift);
+}
+.sound-options button[aria-pressed="true"],
+.clock-presets button[aria-pressed="true"],
+.clock-presets button[aria-expanded="true"] {
+  background: var(--wash);
+  border-color: color-mix(in srgb, var(--readaccent) 55%, transparent);
+  color: var(--readaccent);
+}
+.sound-symbol {
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: #97bff6;
+}
+[data-soundscape="fire"] .sound-symbol {
+  color: #f4a873;
+}
+[data-soundscape="waves"] .sound-symbol {
+  color: #83d6bc;
+}
+:root[data-theme="day"] .sound-symbol {
+  color: #38628f;
+}
+:root[data-theme="day"] [data-soundscape="fire"] .sound-symbol {
+  color: #a7541d;
+}
+:root[data-theme="day"] [data-soundscape="waves"] .sound-symbol {
+  color: #286b61;
+}
+.sound-options small {
+  display: block;
+  font-weight: 400;
+  font-size: 0.81rem;
+  margin-top: 2px;
+}
+.sound-control {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+.sound-control svg {
+  fill: currentColor;
+}
+.sound-label {
+  margin: 21px 0 4px;
+  display: flex;
+  justify-content: space-between;
+}
+#sound-level {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#sound-volume {
+  display: block;
+  cursor: pointer;
+  margin: 0;
+  height: 28px;
+}
+#sound-status {
+  color: var(--muted);
+  font-size: 0.82rem;
+  text-align: center;
+  margin-top: 11px;
+}
+.clock-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 5px;
+  width: min(210px, 57vw, 39dvh);
+  min-width: 150px;
+  aspect-ratio: 1;
+  margin: 6px auto 25px;
+  border-radius: 50%;
+  background: radial-gradient(var(--wash), transparent 70%);
+}
+.clock-face svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 4;
+}
+#clock-arc {
+  stroke: var(--readaccent);
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+}
+#clock-time {
+  font: 500 clamp(2rem, min(12vw, 9dvh), 3rem) / 1.1 var(--sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+}
+#clock-state {
+  font-size: 0.8rem;
+  font-weight: 550;
+  color: var(--readaccent);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.clock-presets,
+.clock-actions {
+  display: flex;
+  gap: 8px;
+}
+.clock-presets button {
+  flex: 1 0 auto;
+  font-size: 0.84rem;
+  border: 1px solid var(--bar);
+  height: 40px;
+  color: var(--sub);
+}
+.clock-presets button[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+#clock-custom:not([hidden]) {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  margin-top: 12px;
+}
+#clock-custom label {
+  margin: 0;
+  flex: 1;
+}
+#clock-custom #clock-minutes {
+  width: 86px;
+  padding: 9px 10px;
+}
+.clock-actions {
+  margin-top: 20px;
+  gap: 10px;
+}
+.clock-actions button {
+  flex: 1;
+  min-height: 46px;
+}
+.clock-actions button:first-child {
+  flex: 1.5;
+}
+.hero .tools .timer.running,
+.hero .tools .sound.on svg:first-child {
+  color: var(--accent);
+}
+@media (max-width: 410px) {
+  .sound-options button {
+    gap: 9px;
+    padding: 12px 10px;
+  }
+  .sound-symbol {
+    width: 35px;
+    height: 35px;
+  }
+  .clock-presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .clock-actions button {
+    padding: 9px 10px;
+    gap: 6px;
+  }
+}

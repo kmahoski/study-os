@@ -1,0 +1,185 @@
+.atlas {
+  width: min(100%, 1170px);
+  margin: 0 auto;
+  padding: 0 var(--gutter) 5rem;
+}
+.header,
+.count,
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+.header {
+  padding-block: 1.4rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+.header a:hover,
+.count button:hover {
+  text-decoration: underline;
+}
+.atlas h1 {
+  font-size: clamp(2.25rem, 5vw, 3.25rem);
+  margin: 2.2rem 0 0.55rem;
+}
+.controls {
+  display: grid;
+  grid-template-columns: 1fr minmax(13rem, 28%);
+  gap: 0.8rem;
+  margin: 1.8rem 0;
+}
+.controls input[type="search"],
+.controls select {
+  min-width: 0;
+  background-color: var(--panel);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: clamp(1rem, 4vw, 3.6rem);
+  align-items: start;
+}
+.results {
+  position: sticky;
+  top: 1.4rem;
+  min-width: 0;
+}
+.count {
+  min-height: 2.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.count button {
+  min-height: 2.5rem;
+  color: var(--readaccent);
+}
+.list {
+  max-height: min(42rem, 69dvh);
+  overflow: auto;
+  padding: 0.35rem;
+  margin-inline: -0.35rem;
+  scrollbar-width: thin;
+}
+.list button,
+.connections button {
+  padding: 0.82rem 1rem;
+  display: flex;
+  width: 100%;
+  text-align: left;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+.list button {
+  flex-direction: column;
+  gap: 0.25rem;
+  align-items: stretch;
+  border-inline-start: 2px solid transparent;
+}
+.list button:hover,
+.connections button:hover {
+  background: var(--line);
+}
+.list button[aria-pressed="true"] {
+  color: var(--readaccent);
+  background: var(--wash);
+  border-color: var(--readaccent);
+}
+.preview {
+  padding: clamp(1.2rem, 3.2vw, 2.3rem);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+.subject {
+  color: var(--readaccent);
+  text-transform: uppercase;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+}
+.preview h2 {
+  margin: 0.6rem 0 0.85rem;
+  font-size: clamp(1.8rem, 3vw, 2.45rem);
+  scroll-margin-top: 2.4rem;
+}
+.preview h2:focus-visible {
+  outline: 1px solid var(--readaccent);
+  outline-offset: 4px;
+}
+.preview p {
+  color: var(--sub);
+}
+.actions {
+  margin-block: 1.55rem;
+  justify-content: start;
+}
+.actions a {
+  padding: 0.75rem 1.2rem;
+  border: 1px solid var(--bar);
+  font-size: 0.93rem;
+  border-radius: 0.55rem;
+  font-weight: 600;
+}
+.actions .open {
+  background: var(--accent);
+  color: #15191f;
+}
+.actions a:hover {
+  box-shadow: 0 0 0 3px var(--wash);
+}
+.preview h3 {
+  margin: 0 0 0.8rem;
+  font-size: 1.08rem;
+}
+.preview ul {
+  margin: 0;
+  padding-inline-start: 1.3rem;
+  color: var(--sub);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.preview li::marker {
+  color: var(--readaccent);
+}
+.connections {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+.connections button {
+  padding: 0.6rem 0;
+  justify-content: space-between;
+  gap: 0.3rem 1.1rem;
+  flex-wrap: wrap;
+  min-height: 2.8rem;
+  color: var(--readaccent);
+}
+@media (max-width: 740px) {
+  .controls,
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .controls {
+    margin: 1.2rem 0 0.5rem;
+  }
+  .results {
+    position: static;
+  }
+  .list {
+    max-height: min(14rem, 35dvh);
+  }
+  .list button {
+    padding: 0.6rem 0.9rem;
+  }
+  .header {
+    padding: 1rem 0;
+    font-size: 0.875rem;
+  }
+  .atlas h1 {
+    margin-top: 1.5rem;
+  }
+}
